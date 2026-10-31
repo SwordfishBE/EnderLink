@@ -1,0 +1,18 @@
+gradle.beforeProject { project ->
+    project.layout.buildDirectory.set(project.layout.projectDirectory.dir(
+        project.hasProperty('compatMoonrise') ? 'build-compat-moonrise' : 'build-compat-baseline'))
+    project.afterEvaluate {
+        project.fabricApi.configureTests {
+            createSourceSet = true
+            modId = 'enderlink-compat-test'
+            enableGameTests = true
+            enableClientGameTests = false
+        }
+        if (project.hasProperty('compatMoonrise')) {
+            project.dependencies.add('gametestRuntimeOnly', project.files('build/compat/Moonrise-Fabric-1.2.1+e53de7f.jar'))
+            project.tasks.named('runGameTest', JavaExec) {
+                jvmArgs '-Denderlink.compat.moonrise=true'
+            }
+        }
+    }
+}
