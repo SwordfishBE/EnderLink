@@ -1,0 +1,34 @@
+gradle.beforeProject { project ->
+    project.afterEvaluate {
+        if (project.hasProperty('withoutCloth')) {
+            project.configurations.localRuntime.dependencies.removeAll {
+                it.group == 'me.shedaniel.cloth' && it.name == 'cloth-config-fabric'
+            }
+        }
+        project.fabricApi.configureTests {
+            createSourceSet = true
+            modId = 'enderlink-compat-test'
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
+        project.sourceSets.gametest.java.srcDir('src/clientTest/java')
+        project.sourceSets.gametest.compileClasspath += project.sourceSets.client.output
+        project.sourceSets.gametest.compileClasspath += project.sourceSets.client.compileClasspath
+        project.sourceSets.gametest.runtimeClasspath += project.sourceSets.client.output
+        project.sourceSets.gametest.runtimeClasspath += project.sourceSets.client.runtimeClasspath
+        project.tasks.named('processGametestResources') {
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def metadata = new groovy.json.JsonSlurper().parse(file)
+                metadata.entrypoints.remove('fabric-gametest')
+                metadata.entrypoints['fabric-client-gametest'] = ['net.enderlink.ClothNoticeClientTest']
+                file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata))
+            }
+            inputs.property('withoutCloth', project.hasProperty('withoutCloth'))
+        }
+        project.tasks.named('runClientGameTest', JavaExec) {
+            jvmArgs "-Denderlink.test.withoutCloth=${project.hasProperty('withoutCloth')}"
+        }
+    }
+}
