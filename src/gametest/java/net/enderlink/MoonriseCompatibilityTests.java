@@ -5,6 +5,10 @@ import net.enderlink.data.TeleportPadStore;
 import net.enderlink.permission.PermissionService;
 import net.enderlink.service.TeleportService;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionContextOwner;
+import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionNode;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,6 +43,7 @@ public class MoonriseCompatibilityTests {
         var level = h.getLevel();
         var server = level.getServer();
         var player = h.makeMockServerPlayerInLevel();
+        checkPermissionBridge(h, player);
         player.setNoGravity(true);
         var store = new TeleportPadStore();
         store.load(server);
@@ -169,6 +174,27 @@ public class MoonriseCompatibilityTests {
         }
         EnderLinkMod.LOGGER.info("ENDERLINK_COMPAT_PASSED assertions={} moonrise={}", assertions, expected);
         h.succeed();
+    }
+
+    private static void checkPermissionBridge(GameTestHelper h, ServerPlayer player) throws Exception {
+        var check = PermissionService.class.getDeclaredMethod("check", PermissionContextOwner.class, String.class);
+        check.setAccessible(true);
+        var source = player.createCommandSourceStack();
+        check(h, !(boolean) check.invoke(null, player, "use"), "Undefined player permission is denied");
+        check(h, !(boolean) check.invoke(null, source, "reload"), "Undefined command permission is denied");
+        var uuid = player.getUUID();
+        PermissionEvents.ON_REQUEST.register(new PermissionEvents.OnRequest() {
+            @Override
+            public <T> T handlePermissionRequest(PermissionContext context, PermissionNode<T> node) {
+                if (!uuid.equals(context.uuid())) return null;
+                return switch (node.key().toString()) {
+                    case "enderlink:use", "enderlink:reload" -> node.cast(true);
+                    default -> null;
+                };
+            }
+        });
+        check(h, (boolean) check.invoke(null, player, "use"), "Fabric permission provider can grant player access");
+        check(h, (boolean) check.invoke(null, source, "reload"), "Fabric permission provider can grant command access");
     }
 
     private static Field field(Class<?> owner, String name) throws Exception {

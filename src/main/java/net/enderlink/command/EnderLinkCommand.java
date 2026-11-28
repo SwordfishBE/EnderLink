@@ -1,8 +1,6 @@
 package net.enderlink.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -13,6 +11,8 @@ import net.enderlink.data.TeleportPadStore.TeleportPadData;
 import net.enderlink.permission.PermissionService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -24,7 +24,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class EnderLinkCommand {
-    private static final SuggestionProvider<CommandSourceStack> PAD_NAME_SUGGESTIONS = EnderLinkCommand::suggestPadNames;
+    private static final SuggestionProvider<CommandSourceStack> PAD_NAME_SUGGESTIONS =
+        SuggestionProviders.serverOnly((server, context, builder) -> suggestPadNames(builder));
 
     private EnderLinkCommand() {
     }
@@ -36,42 +37,42 @@ public final class EnderLinkCommand {
                     .executes(context -> add(context.getSource()))
                 )
                 .then(Commands.literal("link")
-                    .then(Commands.argument("first", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
-                        .then(Commands.argument("second", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
+                    .then(Commands.argument("first", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
+                        .then(Commands.argument("second", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
                             .executes(context -> link(
                                 context.getSource(),
-                                StringArgumentType.getString(context, "first"),
-                                StringArgumentType.getString(context, "second")
+                                StringArgument.getString(context, "first"),
+                                StringArgument.getString(context, "second")
                             ))
                         )
                     )
                 )
                 .then(Commands.literal("unlink")
-                    .then(Commands.argument("first", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
-                        .then(Commands.argument("second", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
+                    .then(Commands.argument("first", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
+                        .then(Commands.argument("second", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
                             .executes(context -> unlink(
                                 context.getSource(),
-                                StringArgumentType.getString(context, "first"),
-                                StringArgumentType.getString(context, "second")
+                                StringArgument.getString(context, "first"),
+                                StringArgument.getString(context, "second")
                             ))
                         )
                     )
                 )
                 .then(Commands.literal("remove")
-                    .then(Commands.argument("name", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
+                    .then(Commands.argument("name", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
                         .executes(context -> remove(
                             context.getSource(),
-                            StringArgumentType.getString(context, "name")
+                            StringArgument.getString(context, "name")
                         ))
                     )
                 )
                 .then(Commands.literal("rename")
-                    .then(Commands.argument("name", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
-                        .then(Commands.argument("newName", StringArgumentType.word())
+                    .then(Commands.argument("name", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
+                        .then(Commands.argument("newName", StringArgument.word())
                             .executes(context -> rename(
                                 context.getSource(),
-                                StringArgumentType.getString(context, "name"),
-                                StringArgumentType.getString(context, "newName")
+                                StringArgument.getString(context, "name"),
+                                StringArgument.getString(context, "newName")
                             ))
                         )
                     )
@@ -81,10 +82,10 @@ public final class EnderLinkCommand {
                 )
                 .then(Commands.literal("info")
                     .executes(context -> info(context.getSource(), null))
-                    .then(Commands.argument("name", StringArgumentType.word()).suggests(PAD_NAME_SUGGESTIONS)
+                    .then(Commands.argument("name", StringArgument.word()).suggests(PAD_NAME_SUGGESTIONS)
                         .executes(context -> info(
                             context.getSource(),
-                            StringArgumentType.getString(context, "name")
+                            StringArgument.getString(context, "name")
                         ))
                     )
                 )
@@ -424,7 +425,7 @@ public final class EnderLinkCommand {
         return Component.literal(EnderLinkMod.logPrefix() + " " + message);
     }
 
-    private static CompletableFuture<Suggestions> suggestPadNames(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestPadNames(SuggestionsBuilder builder) {
         for (TeleportPadData pad : EnderLinkMod.padStore().getAllPads()) {
             builder.suggest(pad.name);
         }

@@ -30,7 +30,7 @@ public class ClothNoticeClientTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             var button = client.gui.screen().children().stream().filter(Button.class::isInstance)
                 .map(Button.class::cast).findFirst().orElseThrow();
-            button.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            button.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0, false));
             if (client.gui.screen() != parent) {
                 throw new AssertionError("Acknowledging the notice must return to the parent screen");
             }
